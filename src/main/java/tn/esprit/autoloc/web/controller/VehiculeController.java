@@ -5,13 +5,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.Services.IVehiculeService;
+import tn.esprit.autoloc.web.dto.VehiculeDto;
+import tn.esprit.autoloc.web.dto.VehiculeEquipementCreationRequest;
 
 import java.util.List;
 
-@Tag(name = "VehiculMariem", description = "Operations related to Vehicule")
+@Tag(name = "VehiculeMariem", description = "Operations related to Vehicule")
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/vehicules")
@@ -23,6 +27,21 @@ public class VehiculeController {
     @PostMapping("/add")
     public ResponseEntity<Vehicule> addVehicule(@RequestBody Vehicule vehicule) {
         return ResponseEntity.status(HttpStatus.CREATED).body(vehiculeService.addVehicule(vehicule));
+    }
+
+    @Operation(summary = "Ajouter un véhicule avec ses équipements et une agence",
+            description = "Crée le véhicule et ses équipements, puis affecte le véhicule à l'agence indiquée.")
+    @PostMapping("/add-with-equipement")
+    public ResponseEntity<Vehicule> addVehiculeWithEquipement(
+            @Valid @RequestBody VehiculeEquipementCreationRequest request) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(vehiculeService.addVehiculeWithEquipement(request));
+        } catch (EntityNotFoundException exception) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @Operation(summary = "Récupérer tous les véhicules", description = "Récupère la liste de tous les véhicules existants.")
@@ -38,6 +57,22 @@ public class VehiculeController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
+
+    @Operation(summary = "Récupérer tous les véhicules au format DTO",
+            description = "Retourne uniquement l'immatriculation, la marque, le modèle, le tarif et le nom de l'agence.")
+    @GetMapping("/dto")
+    public ResponseEntity<List<VehiculeDto>> getAllVehiculesDto() {
+        return ResponseEntity.ok(vehiculeService.getAllVehiculesDto());
+    }
+
+    @Operation(summary = "Récupérer un véhicule au format DTO",
+            description = "Retourne uniquement l'immatriculation, la marque, le modèle, le tarif et le nom de l'agence.")
+    @GetMapping("/dto/{id}")
+    public ResponseEntity<VehiculeDto> getVehiculeDtoById(@PathVariable Long id) {
+        return vehiculeService.getVehiculeDtoById(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
     @Operation(summary = "Modifier un véhicule par son ID", description = "Modifie les détails d'un véhicule existant en utilisant son ID.")
     @PutMapping("/{id}")
     public ResponseEntity<Vehicule> modifierVehicule(@RequestBody Vehicule vehicule, @PathVariable Long id) {
@@ -48,9 +83,32 @@ public class VehiculeController {
             description = "Affecte un véhicule existant à une agence existante.")
     @PutMapping("/{vehiculeId}/agence/{agenceId}")
     public ResponseEntity<Vehicule> assignToAgence(@PathVariable Long vehiculeId,
-                                                    @PathVariable Long agenceId) {
+                                                   @PathVariable Long agenceId) {
         try {
             return ResponseEntity.ok(vehiculeService.assignToAgence(vehiculeId, agenceId));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @Operation(summary = "Retirer un véhicule de son agence",
+            description = "Retire l'agence associée au véhicule sans supprimer le véhicule.")
+    @DeleteMapping("/{vehiculeId}/agence")
+    public ResponseEntity<Vehicule> removeFromAgence(@PathVariable Long vehiculeId) {
+        try {
+            return ResponseEntity.ok(vehiculeService.removeFromAgence(vehiculeId));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @Operation(summary = "Changer l'agence d'un véhicule",
+            description = "Affecte un véhicule à une autre agence existante.")
+    @PutMapping("/{vehiculeId}/agence/change/{newAgenceId}")
+    public ResponseEntity<Vehicule> changeAgence(@PathVariable Long vehiculeId,
+                                                 @PathVariable Long newAgenceId) {
+        try {
+            return ResponseEntity.ok(vehiculeService.changeAgence(vehiculeId, newAgenceId));
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.notFound().build();
         }
@@ -66,21 +124,5 @@ public class VehiculeController {
             return ResponseEntity.notFound().build();
         }
     }
-    @Operation(
-            summary = "Affecter un équipement à un véhicule",
-            description = "Affecte un équipement existant à un véhicule existant."
-    )
-    @PutMapping("/{vehiculeId}/equipement/{equipementId}")
-    public ResponseEntity<Vehicule> assignToEquipement(
-            @PathVariable Long vehiculeId,
-            @PathVariable Long equipementId) {
 
-        try {
-            return ResponseEntity.ok(
-                    vehiculeService.assignToEquipement(vehiculeId, equipementId)
-            );
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.notFound().build();
-        }
-    }
 }

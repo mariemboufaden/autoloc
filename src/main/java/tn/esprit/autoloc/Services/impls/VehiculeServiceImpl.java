@@ -98,4 +98,29 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
         return vehiculeRepository.save(vehicule);
     }
+
+    @Override
+    public Vehicule removeFromAgence(Long vehiculeId) {
+        Vehicule vehicule = getVehiculeOrThrow(vehiculeId);
+
+        vehicule.setAgence(null);
+        return vehiculeRepository.save(vehicule);
+    }
+
+    @Override
+    public Vehicule changeAgence(Long vehiculeId, Long newAgenceId) {
+        Vehicule vehicule = getVehiculeOrThrow(vehiculeId);
+        Agence newAgence = agenceRepository.findById(newAgenceId)
+                .orElseThrow(() -> new IllegalArgumentException("Agence introuvable avec l'id " + newAgenceId));
+
+        vehicule.setAgence(newAgence);
+        return vehiculeRepository.save(vehicule);
+    }
+
+    private Vehicule getVehiculeOrThrow(Long vehiculeId) {
+        return vehiculeRepository.findById(vehiculeId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Véhicule introuvable avec l'id " + vehiculeId));
+    }
+
 }

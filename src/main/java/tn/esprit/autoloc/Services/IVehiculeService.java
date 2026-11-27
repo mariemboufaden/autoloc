@@ -1,5 +1,6 @@
 package tn.esprit.autoloc.Services;
 
+import jakarta.validation.Valid;
 import tn.esprit.autoloc.domain.Vehicule;
 
 import java.util.List;
@@ -19,5 +20,13 @@ public interface IVehiculeService {
 
     Vehicule assignToAgence(Long vehiculeId, Long agenceId);
     Vehicule assignToEquipement(Long vehiculeId, Long equipementId);
+    Vehicule removeFromAgence(Long vehiculeId);
 
+    Vehicule changeAgence(Long vehiculeId, Long newAgenceId);
+
+    Vehicule addVehiculeWithEquipement(tn.esprit.autoloc.web.dto.@Valid VehiculeEquipementCreationRequest request);
+
+    List<tn.esprit.autoloc.web.dto.VehiculeDto> getAllVehiculesDto();
+
+    Optional<Object> getVehiculeDtoById(Long id);
 }
